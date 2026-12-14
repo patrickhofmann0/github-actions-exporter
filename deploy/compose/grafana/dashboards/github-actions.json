@@ -1,0 +1,26 @@
+{
+  "uid": "github-actions",
+  "title": "GitHub Actions",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": {"from": "now-24h", "to": "now"},
+  "templating": {"list": [
+    {"name":"repo","label":"Repository","type":"query","datasource":{"type":"prometheus","uid":"prometheus"},"query":"label_values(github_workflow_run_last_conclusion, repo)","multi":true,"includeAll":true,"refresh":1},
+    {"name":"workflow","label":"Workflow","type":"query","datasource":{"type":"prometheus","uid":"prometheus"},"query":"label_values(github_workflow_run_last_conclusion{repo=~\"$repo\"}, workflow)","multi":true,"includeAll":true,"refresh":1},
+    {"name":"branch","label":"Branch","type":"query","datasource":{"type":"prometheus","uid":"prometheus"},"query":"label_values(github_workflow_run_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\"}, branch)","multi":true,"includeAll":true,"refresh":1}
+  ]},
+  "panels": [
+    {"id":1,"title":"Letztes Workflow-Ergebnis","type":"table","gridPos":{"x":0,"y":0,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"refId":"A","expr":"github_workflow_run_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",branch=~\"$branch\"}","instant":true,"format":"table"}]},
+    {"id":2,"title":"Workflow-Erfolgsquote","type":"timeseries","gridPos":{"x":12,"y":0,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"percentunit","min":0,"max":1}},"targets":[{"refId":"A","expr":"sum by (repo, workflow) (increase(github_workflow_runs_completed_total{repo=~\"$repo\",workflow=~\"$workflow\",branch=~\"$branch\",conclusion=\"success\"}[$__rate_interval])) / sum by (repo, workflow) (increase(github_workflow_runs_completed_total{repo=~\"$repo\",workflow=~\"$workflow\",branch=~\"$branch\",conclusion=~\"success|failure\"}[$__rate_interval]))","legendFormat":"{{repo}} / {{workflow}}"}]},
+    {"id":3,"title":"Fehlgeschlagene Workflow-Läufe","type":"timeseries","gridPos":{"x":0,"y":8,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"refId":"A","expr":"sum by (repo, workflow) (increase(github_workflow_runs_completed_total{repo=~\"$repo\",workflow=~\"$workflow\",branch=~\"$branch\",conclusion=\"failure\"}[$__rate_interval]))","legendFormat":"{{repo}} / {{workflow}}"}]},
+    {"id":4,"title":"Letzte Workflow-Laufzeit","type":"timeseries","gridPos":{"x":12,"y":8,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"s"}},"targets":[{"refId":"A","expr":"github_workflow_run_last_duration_seconds{repo=~\"$repo\",workflow=~\"$workflow\",branch=~\"$branch\"}","legendFormat":"{{repo}} / {{workflow}} / {{branch}}"}]},
+    {"id":5,"title":"Letztes Job-Ergebnis","type":"table","gridPos":{"x":0,"y":16,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"refId":"A","expr":"github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",branch=~\"$branch\"}","instant":true,"format":"table"}]},
+    {"id":6,"title":"Letzte Job-Laufzeit","type":"timeseries","gridPos":{"x":12,"y":16,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"s"}},"targets":[{"refId":"A","expr":"github_workflow_job_last_duration_seconds{repo=~\"$repo\",workflow=~\"$workflow\",branch=~\"$branch\"}","legendFormat":"{{repo}} / {{workflow}} / {{job}}"}]},
+    {"id":7,"title":"Sekunden seit letztem erfolgreichen Abruf","type":"stat","gridPos":{"x":0,"y":24,"w":8,"h":5},"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"s"}},"targets":[{"refId":"A","expr":"time() - github_exporter_last_successful_poll_timestamp_seconds"}]},
+    {"id":8,"title":"Verbleibendes API-Limit","type":"stat","gridPos":{"x":8,"y":24,"w":8,"h":5},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"refId":"A","expr":"github_exporter_rate_limit_remaining"}]},
+    {"id":9,"title":"Polling-Fehler","type":"timeseries","gridPos":{"x":16,"y":24,"w":8,"h":5},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"refId":"A","expr":"increase(github_exporter_poll_errors_total[$__rate_interval])","legendFormat":"{{stage}}"}]},
+    {"id":10,"title":"Langsamste Jobs (letzte Laufzeit)","type":"bargauge","gridPos":{"x":0,"y":29,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"s"}},"targets":[{"refId":"A","expr":"topk(10, github_workflow_job_last_duration_seconds{repo=~\"$repo\",workflow=~\"$workflow\",branch=~\"$branch\"})","legendFormat":"{{repo}} / {{workflow}} / {{job}}","instant":true}]},
+    {"id":11,"title":"Fehlgeschlagene Jobs","type":"timeseries","gridPos":{"x":12,"y":29,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"refId":"A","expr":"sum by (repo, workflow, job) (increase(github_workflow_jobs_completed_total{repo=~\"$repo\",workflow=~\"$workflow\",branch=~\"$branch\",conclusion=\"failure\"}[$__rate_interval]))","legendFormat":"{{repo}} / {{workflow}} / {{job}}"}]}
+  ]
+}
