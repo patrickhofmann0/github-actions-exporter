@@ -40,7 +40,8 @@ Issues oder Logs einchecken. Insbesondere können `docker inspect` und
 `docker compose config` den Schlüssel offenlegen.
 
 - Grafana: <http://localhost:3000>, Benutzer `admin`, Passwort wie oben gesetzt.
-  Das Dashboard **GitHub Actions** und die Prometheus-Datenquelle sind provisioniert.
+  Die Dashboards **GitHub Actions** und **GitHub Actions – Smoke E2E** sowie die
+  Prometheus-Datenquelle sind provisioniert.
 - Prometheus: <http://localhost:9090>
 - Exporter: <http://localhost:9101/metrics>; `/healthz` prüft den Prozess,
   `/readyz` wird nach dem ersten vollständig erfolgreichen Abruf bereit.
@@ -100,6 +101,24 @@ in die Erfolgsquote aus `success / (success + failure)` einbezogen.
 `github_exporter_poll_errors_total` helfen dabei, veraltete Daten zu erkennen.
 `/readyz` meldet nur, ob seit dem Start mindestens ein vollständiger Abruf
 gelungen ist; spätere Fehler machen den Endpunkt nicht wieder unbereit.
+
+### Smoke-Dashboard
+
+Das separate Dashboard zeigt Workflows, deren Name unabhängig von Groß- und
+Kleinschreibung `smoke` enthält. Repository und Workflow sind auswählbar. Es
+zeigt das letzte beobachtete abgeschlossene Ergebnis, nicht abgeschlossene
+Ausführungen und eine Status-Timeline. Für die Beschränkung auf den Default-Branch
+jedes Repositorys muss `BRANCHES=default` gesetzt bleiben; das Dashboard selbst
+kann den Default-Branch nicht aus den vorhandenen Metriken ableiten.
+
+Die Timeline zeigt von Prometheus beobachtete Zustandsintervalle, keine vollständige
+Liste einzelner Läufe. Zwischen Polls oder Scrapes können Läufe fehlen. Aktuelle
+Werte enthalten nur Läufe im `LOOKBACK`-Fenster, historische Werte nur den von
+Prometheus aufbewahrten Zeitraum. Keine Daten bedeuten unbekannt, nicht Erfolg.
+Der Exporter zählt wartende und laufende Versuche gemeinsam als nicht abgeschlossen.
+Die Frischeanzeige warnt vor fehlgeschlagenen oder veralteten Abrufen; ihre Grenze
+ist im Dashboard einstellbar und standardmäßig 900 Sekunden. Bei verändertem
+`POLL_INTERVAL` sollte sie entsprechend angepasst werden.
 
 ## Entwicklung
 
