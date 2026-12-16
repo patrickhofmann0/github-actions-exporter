@@ -247,11 +247,9 @@ func (p *Poller) includes(branch, defaultBranch string) bool {
 	if p.branches == "*" {
 		return true
 	}
-	if p.branches == "default" {
-		return branch == defaultBranch && defaultBranch != ""
-	}
 	for _, b := range strings.Split(p.branches, ",") {
-		if strings.TrimSpace(b) == branch {
+		b = strings.TrimSpace(b)
+		if (b == "default" && defaultBranch != "" && branch == defaultBranch) || (b != "default" && b == branch) {
 			return true
 		}
 	}

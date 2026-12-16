@@ -61,7 +61,7 @@ den Stack, ohne die Volumes zu löschen.
 | `GITHUB_APP_PRIVATE_KEY` | erforderlich | Vollständiger PEM-Inhalt |
 | `POLL_INTERVAL` | `5m` | Pause zwischen vollständigen Abrufen |
 | `LOOKBACK` | `24h` | Erfassungsfenster ab Erstellungszeit des Workflow-Laufs |
-| `BRANCHES` | `default` | Default-Branch je Repository, `*` oder kommagetrennte Branch-Namen |
+| `BRANCHES` | `default,main` | Default-Branch je Repository und `main`; `*` für alle oder kommagetrennte Namen, optional mit `default` |
 | `LISTEN_ADDR` | `:9101` | HTTP-Bind-Adresse |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` oder `error` |
 | `GITHUB_API_URL` | `https://api.github.com` | HTTPS-API-Basis; GitHub Enterprise Server ist nicht Teil des MVP |
@@ -109,9 +109,10 @@ gelungen ist; spätere Fehler machen den Endpunkt nicht wieder unbereit.
 Das separate Dashboard zeigt Workflows, deren Name unabhängig von Groß- und
 Kleinschreibung `smoke` enthält. Repository und Workflow sind auswählbar. Es
 zeigt das letzte beobachtete abgeschlossene Ergebnis, nicht abgeschlossene
-Ausführungen und eine Status-Timeline. Für die Beschränkung auf den Default-Branch
-jedes Repositorys muss `BRANCHES=default` gesetzt bleiben; das Dashboard selbst
-kann den Default-Branch nicht aus den vorhandenen Metriken ableiten.
+Ausführungen und eine Status-Timeline. Standardmäßig werden der Default-Branch
+jedes Repositorys und `main` erfasst. Für ausschließlich Default-Branches
+`BRANCHES=default` setzen; das Dashboard selbst kann den Default-Branch nicht
+aus den vorhandenen Metriken ableiten. Branches werden separat angezeigt.
 
 Die Timeline zeigt von Prometheus beobachtete Zustandsintervalle, keine vollständige
 Liste einzelner Läufe. Zwischen Polls oder Scrapes können Läufe fehlen. Aktuelle
@@ -132,8 +133,11 @@ Frische des Exporters. Ein Job-Ergebnis erscheint erst nach Abschluss seines
 zugehörigen Workflow-Versuchs. Nicht abgeschlossene Jobs umfassen laufende und
 wartende Jobs; fehlende Daten bedeuten nicht null oder Erfolg.
 
-Wie beim Smoke-Dashboard ist `BRANCHES=default` erforderlich, wenn nur die
-Default-Branches angezeigt werden sollen. Die Timeline zeigt beobachtete
+Wie beim Smoke-Dashboard werden standardmäßig Default-Branches und `main`
+erfasst; `BRANCHES=default` beschränkt die Auswahl auf Default-Branches.
+Eine bereits gesetzte `BRANCHES`-Variable überschreibt den Standard; für
+zusätzliche Branches beispielsweise `BRANCHES=default,main,release` setzen.
+Die Timeline zeigt beobachtete
 Zustandsintervalle statt einer vollständigen Liste einzelner Läufe. Polling- und
 Scrape-Abstände, `LOOKBACK` und die Prometheus-Aufbewahrung begrenzen die Daten.
 Die Abfragen erwarten die mitgelieferte Prometheus-Scrape-Konfiguration: Das

@@ -44,13 +44,16 @@ func Load() (Config, error) {
 	if c.Lookback, err = duration("LOOKBACK", "24h"); err != nil {
 		return c, err
 	}
-	c.Branches = value("BRANCHES", "default")
-	for _, branch := range strings.Split(c.Branches, ",") {
+	c.Branches = value("BRANCHES", "default,main")
+	branches := strings.Split(c.Branches, ",")
+	for i, branch := range branches {
 		trimmed := strings.TrimSpace(branch)
-		if trimmed == "" || (strings.Contains(c.Branches, ",") && (trimmed == "*" || trimmed == "default")) {
-			return c, fmt.Errorf("BRANCHES must be default, *, or a comma-separated list of branch names")
+		if trimmed == "" || (len(branches) > 1 && trimmed == "*") {
+			return c, fmt.Errorf("BRANCHES must be * or a comma-separated list of branch names and/or default")
 		}
+		branches[i] = trimmed
 	}
+	c.Branches = strings.Join(branches, ",")
 	c.ListenAddr = value("LISTEN_ADDR", ":9101")
 	if err := c.LogLevel.UnmarshalText([]byte(value("LOG_LEVEL", "info"))); err != nil {
 		return c, fmt.Errorf("invalid LOG_LEVEL: %w", err)

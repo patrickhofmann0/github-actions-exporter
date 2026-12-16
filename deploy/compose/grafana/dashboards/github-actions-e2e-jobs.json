@@ -78,7 +78,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Dieses Dashboard benötigt **BRANCHES=default**. Es zeigt beobachtete Jobs mit E2E oder Playwright im Namen, keine vollständige Liste einzelner Läufe. Der Exporter berücksichtigt nur Workflows innerhalb von `LOOKBACK`. Das letzte Job-Ergebnis erscheint erst nach Abschluss des zugehörigen Workflow-Versuchs. Bei fehlenden oder veralteten Abrufen sind Status und Verlauf nicht aktuell. Die Frischegrenze an das Poll-Intervall anpassen."
+        "content": "Standardmäßig werden der Default-Branch und `main` erfasst; `BRANCHES` bestimmt die Auswahl. Es zeigt beobachtete Jobs mit E2E oder Playwright im Namen, keine vollständige Liste einzelner Läufe. Der Exporter berücksichtigt nur Workflows innerhalb von `LOOKBACK`. Das letzte Job-Ergebnis erscheint erst nach Abschluss des zugehörigen Workflow-Versuchs. Bei fehlenden oder veralteten Abrufen sind Status und Verlauf nicht aktuell. Die Frischegrenze an das Poll-Intervall anpassen."
       }
     },
     {

@@ -1,7 +1,7 @@
 {
   "uid": "github-actions-smoke",
   "title": "GitHub Actions – Smoke E2E",
-  "description": "Beobachtete Smoke-Workflows auf dem Default-Branch. Fehlende Daten oder veraltete Abrufe bedeuten nicht Erfolg.",
+  "description": "Beobachtete Smoke-Workflows auf den konfigurierten Branches. Fehlende Daten oder veraltete Abrufe bedeuten nicht Erfolg.",
   "schemaVersion": 39,
   "version": 1,
   "refresh": "1m",
@@ -47,7 +47,7 @@
       "gridPos": {"x": 0, "y": 0, "w": 24, "h": 4},
       "options": {
         "mode": "markdown",
-        "content": "Dieses Dashboard benötigt **BRANCHES=default**. Es zeigt beobachtete Zustände, keine vollständige Liste einzelner Läufe. Der Exporter berücksichtigt nur Läufe innerhalb von `LOOKBACK`. Bei fehlenden oder veralteten Abrufen sind Status und Verlauf nicht aktuell. Die Frischegrenze oben bei längerem Poll-Intervall entsprechend anpassen."
+        "content": "Standardmäßig werden der Default-Branch und `main` erfasst; `BRANCHES` bestimmt die Auswahl. Es zeigt beobachtete Zustände, keine vollständige Liste einzelner Läufe. Der Exporter berücksichtigt nur Läufe innerhalb von `LOOKBACK`. Bei fehlenden oder veralteten Abrufen sind Status und Verlauf nicht aktuell. Die Frischegrenze oben bei längerem Poll-Intervall entsprechend anpassen."
       }
     },
     {

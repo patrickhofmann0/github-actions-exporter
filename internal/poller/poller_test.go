@@ -13,15 +13,20 @@ import (
 )
 
 type fakeClient struct {
-	runs     []*github.WorkflowRun
-	previous map[int]*github.WorkflowRun
-	jobs     map[int64][]*github.WorkflowJob
-	fail     bool
-	jobCalls int
+	runs          []*github.WorkflowRun
+	previous      map[int]*github.WorkflowRun
+	jobs          map[int64][]*github.WorkflowJob
+	fail          bool
+	jobCalls      int
+	defaultBranch string
 }
 
 func (f *fakeClient) Repositories(context.Context) ([]*github.Repository, error) {
-	return []*github.Repository{{Name: github.Ptr("repo"), Owner: &github.User{Login: github.Ptr("org")}, DefaultBranch: github.Ptr("main")}}, nil
+	defaultBranch := f.defaultBranch
+	if defaultBranch == "" {
+		defaultBranch = "main"
+	}
+	return []*github.Repository{{Name: github.Ptr("repo"), Owner: &github.User{Login: github.Ptr("org")}, DefaultBranch: github.Ptr(defaultBranch)}}, nil
 }
 func (f *fakeClient) Runs(context.Context, string, string, time.Time) ([]*github.WorkflowRun, error) {
 	return f.runs, nil
@@ -190,6 +195,7 @@ func TestJobProgressAndCompletion(t *testing.T) {
 		runs: []*github.WorkflowRun{run(1, 1, "in_progress", "", "main", now)},
 		jobs: map[int64][]*github.WorkflowJob{1: {active, queued}},
 	}
+
 	reg := prometheus.NewRegistry()
 	p := New(f, metrics.New(reg), time.Hour, "default")
 	labels := map[string]string{"repo": "org/repo", "workflow": "CI", "job": "E2E suite", "branch": "main"}
