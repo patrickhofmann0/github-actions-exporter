@@ -1,0 +1,480 @@
+{
+  "uid": "github-actions-e2e-jobs",
+  "title": "GitHub Actions – E2E Jobs",
+  "description": "Status und beobachteter Verlauf von Jobs mit E2E im Namen.",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "repo",
+        "label": "Repository",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(github_workflow_jobs_in_progress{exported_job=~\"(?i).*e2e.*\"}, repo)",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "refresh": 1
+      },
+      {
+        "name": "workflow",
+        "label": "Workflow",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(github_workflow_jobs_in_progress{repo=~\"$repo\",exported_job=~\"(?i).*e2e.*\"}, workflow)",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "refresh": 1
+      },
+      {
+        "name": "e2e_job",
+        "label": "Job",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(github_workflow_jobs_in_progress{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"(?i).*e2e.*\"}, exported_job)",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "refresh": 1
+      },
+      {
+        "name": "stale_seconds",
+        "label": "Abruf veraltet nach (Sekunden)",
+        "type": "textbox",
+        "query": "900",
+        "current": {
+          "text": "900",
+          "value": "900"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Hinweise",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Dieses Dashboard benötigt **BRANCHES=default**. Es zeigt beobachtete E2E-Jobs, keine vollständige Liste einzelner Läufe. Der Exporter berücksichtigt nur Workflows innerhalb von `LOOKBACK`. Das letzte Job-Ergebnis erscheint erst nach Abschluss des zugehörigen Workflow-Versuchs. Bei fehlenden oder veralteten Abrufen sind Status und Verlauf nicht aktuell. Die Frischegrenze an das Poll-Intervall anpassen."
+      }
+    },
+    {
+      "id": 2,
+      "title": "Letztes abgeschlossenes Job-Ergebnis",
+      "description": "Letztes beobachtetes Job-Ergebnis nach Abschluss des zugehörigen Workflows. Keine Daten bedeutet unbekannt.",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 14,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\"}",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true,
+              "__name__": true,
+              "instance": true,
+              "job": true
+            },
+            "renameByName": {
+              "repo": "Repository",
+              "workflow": "Workflow",
+              "branch": "Branch",
+              "conclusion": "Ergebnis",
+              "exported_job": "Job"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ergebnis"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "success": {
+                        "text": "Erfolg",
+                        "color": "green"
+                      },
+                      "failure": {
+                        "text": "Fehler",
+                        "color": "red"
+                      },
+                      "cancelled": {
+                        "text": "Abgebrochen",
+                        "color": "orange"
+                      },
+                      "skipped": {
+                        "text": "Übersprungen",
+                        "color": "gray"
+                      },
+                      "timed_out": {
+                        "text": "Zeitüberschreitung",
+                        "color": "red"
+                      },
+                      "action_required": {
+                        "text": "Aktion erforderlich",
+                        "color": "orange"
+                      },
+                      "neutral": {
+                        "text": "Neutral",
+                        "color": "gray"
+                      },
+                      "stale": {
+                        "text": "Veraltet",
+                        "color": "orange"
+                      },
+                      "startup_failure": {
+                        "text": "Startfehler",
+                        "color": "red"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 3,
+      "title": "Nicht abgeschlossene E2E-Jobs",
+      "description": "Laufende oder wartende Jobs in Workflow-Versuchen innerhalb des Lookbacks. Fehlende Daten bedeuten unbekannt.",
+      "type": "table",
+      "gridPos": {
+        "x": 14,
+        "y": 4,
+        "w": 10,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "github_workflow_jobs_in_progress{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\"}",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "instance": true,
+              "job": true
+            },
+            "renameByName": {
+              "repo": "Repository",
+              "workflow": "Workflow",
+              "branch": "Branch",
+              "Value": "Anzahl",
+              "exported_job": "Job"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 4,
+      "title": "Verlauf des zuletzt beobachteten Job-Ergebnisses",
+      "description": "Beobachtete Statusintervalle, keine einzelnen Läufe. Lücken bedeuten unbekannt; Statuswechsel zwischen Abfragen können fehlen.",
+      "type": "state-timeline",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (repo, workflow, exported_job, branch) ((github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion=\"success\"} * 1) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion=\"failure\"} * 2) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion=\"cancelled\"} * 3) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion=\"skipped\"} * 4) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion=\"timed_out\"} * 5) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion=\"action_required\"} * 6) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion=\"neutral\"} * 7) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion=\"startup_failure\"} * 8) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion!~\"success|failure|cancelled|skipped|timed_out|action_required|neutral|startup_failure\"} * 9)) and on() (max(up{job=\"github-actions-exporter\"}) == 1) and on() (max(github_exporter_last_successful_poll_timestamp_seconds) > 0) and on() ((time() - max(github_exporter_last_successful_poll_timestamp_seconds)) <= ${stale_seconds:raw})",
+          "legendFormat": "{{repo}} / {{workflow}} / {{exported_job}} / {{branch}}",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Erfolg",
+                  "color": "green"
+                },
+                "2": {
+                  "text": "Fehler",
+                  "color": "red"
+                },
+                "3": {
+                  "text": "Abgebrochen",
+                  "color": "orange"
+                },
+                "4": {
+                  "text": "Übersprungen",
+                  "color": "gray"
+                },
+                "5": {
+                  "text": "Zeitüberschreitung",
+                  "color": "red"
+                },
+                "6": {
+                  "text": "Aktion erforderlich",
+                  "color": "orange"
+                },
+                "7": {
+                  "text": "Neutral",
+                  "color": "gray"
+                },
+                "8": {
+                  "text": "Startfehler",
+                  "color": "red"
+                },
+                "9": {
+                  "text": "Sonstiges",
+                  "color": "orange"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Letzte Job-Laufzeit",
+      "description": "Laufzeit des letzten beobachteten abgeschlossenen Jobs. Fehlende Zeitstempel ergeben keine Laufzeit.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 12,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "github_workflow_job_last_duration_seconds{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\"}",
+          "instant": true,
+          "legendFormat": "{{repo}} / {{workflow}} / {{exported_job}} / {{branch}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Keine Daten",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "orientation": "horizontal",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 6,
+      "title": "Zeit seit letztem erfolgreichen Abruf",
+      "description": "Ab der konfigurierten Frischegrenze ist der Abruf veraltet. Keine Daten oder ein fehlender erfolgreicher Abruf bedeuten unbekannt.",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 6,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - (github_exporter_last_successful_poll_timestamp_seconds > 0)",
+          "instant": true,
+          "legendFormat": "Letzter Abruf"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Keine Daten",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none"
+      }
+    },
+    {
+      "id": 7,
+      "title": "Exporter und Datenfrische",
+      "description": "0 = aktuell, 1 = Exporter nicht erreichbar, 2 = Abruf veraltet, 3 = kein erfolgreicher Abruf oder keine Überwachungsdaten.",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 21,
+        "w": 6,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(max(up{job=\"github-actions-exporter\"}) * 0 + 1 and on() (max(up{job=\"github-actions-exporter\"}) == 0)) or (max((time() - github_exporter_last_successful_poll_timestamp_seconds) > bool ${stale_seconds:raw}) * 2 and on() (max(up{job=\"github-actions-exporter\"}) == 1) and on() (max(github_exporter_last_successful_poll_timestamp_seconds) > 0)) or vector(3)",
+          "instant": true,
+          "legendFormat": "Status"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unbekannt",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Aktuell",
+                  "color": "green"
+                },
+                "1": {
+                  "text": "Exporter nicht erreichbar",
+                  "color": "red"
+                },
+                "2": {
+                  "text": "Abruf veraltet",
+                  "color": "red"
+                },
+                "3": {
+                  "text": "Keine Daten",
+                  "color": "orange"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "textMode": "value"
+      }
+    }
+  ]
+}

@@ -40,8 +40,8 @@ Issues oder Logs einchecken. Insbesondere können `docker inspect` und
 `docker compose config` den Schlüssel offenlegen.
 
 - Grafana: <http://localhost:3000>, Benutzer `admin`, Passwort wie oben gesetzt.
-  Die Dashboards **GitHub Actions** und **GitHub Actions – Smoke E2E** sowie die
-  Prometheus-Datenquelle sind provisioniert.
+  Die Dashboards **GitHub Actions**, **GitHub Actions – Smoke E2E** und
+  **GitHub Actions – E2E Jobs** sowie die Prometheus-Datenquelle sind provisioniert.
 - Prometheus: <http://localhost:9090>
 - Exporter: <http://localhost:9101/metrics>; `/healthz` prüft den Prozess,
   `/readyz` wird nach dem ersten vollständig erfolgreichen Abruf bereit.
@@ -75,8 +75,10 @@ unvollständigen Abruf bleiben die letzten vollständigen Daten sichtbar.
 ## Metriken und Grenzen
 
 Der Exporter meldet das letzte abgeschlossene Ergebnis und dessen Laufzeit auf
-Workflow- und Job-Ebene sowie beobachtete Abschlüsse nach Ergebnis. Die Jobdaten
-werden nach Abschluss des zugehörigen Workflow-Versuchs geladen. IDs einzelner
+Workflow- und Job-Ebene sowie beobachtete Abschlüsse nach Ergebnis. Für laufende
+Workflow-Versuche werden Job-Status bei jedem Poll geladen; abgeschlossene
+Job-Ergebnisse erscheinen nach Abschluss des zugehörigen Workflow-Versuchs.
+Dadurch entstehen zusätzliche GitHub-API-Aufrufe. IDs einzelner
 Läufe und Jobs werden nicht als Labels verwendet; viele Branches oder dynamische
 Jobnamen können trotzdem viele Zeitreihen erzeugen.
 
@@ -119,6 +121,25 @@ Der Exporter zählt wartende und laufende Versuche gemeinsam als nicht abgeschlo
 Die Frischeanzeige warnt vor fehlgeschlagenen oder veralteten Abrufen; ihre Grenze
 ist im Dashboard einstellbar und standardmäßig 900 Sekunden. Bei verändertem
 `POLL_INTERVAL` sollte sie entsprechend angepasst werden.
+
+### E2E-Job-Dashboard
+
+**GitHub Actions – E2E Jobs** zeigt Jobs, deren Name unabhängig von Groß- und
+Kleinschreibung `e2e` enthält. Repository, Workflow und Job sind auswählbar.
+Angezeigt werden das letzte abgeschlossene Ergebnis, die Anzahl nicht
+abgeschlossener Jobs, die letzte Job-Laufzeit, eine Status-Timeline und die
+Frische des Exporters. Ein Job-Ergebnis erscheint erst nach Abschluss seines
+zugehörigen Workflow-Versuchs. Nicht abgeschlossene Jobs umfassen laufende und
+wartende Jobs; fehlende Daten bedeuten nicht null oder Erfolg.
+
+Wie beim Smoke-Dashboard ist `BRANCHES=default` erforderlich, wenn nur die
+Default-Branches angezeigt werden sollen. Die Timeline zeigt beobachtete
+Zustandsintervalle statt einer vollständigen Liste einzelner Läufe. Polling- und
+Scrape-Abstände, `LOOKBACK` und die Prometheus-Aufbewahrung begrenzen die Daten.
+Die Abfragen erwarten die mitgelieferte Prometheus-Scrape-Konfiguration: Das
+Exporter-Label `job` wird wegen des gleichnamigen Scrape-Labels als
+`exported_job` gespeichert. Nach einem Update muss der Exporter neu gebaut
+werden, damit die Metrik für nicht abgeschlossene Jobs verfügbar ist.
 
 ## Entwicklung
 

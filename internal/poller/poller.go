@@ -118,6 +118,9 @@ func (p *Poller) Poll(ctx context.Context) (err error) {
 		for k, v := range result.snapshot.InProgress {
 			s.InProgress[k] = v
 		}
+		for k, v := range result.snapshot.JobsInProgress {
+			s.JobsInProgress[k] = v
+		}
 		for k, v := range result.cache {
 			next[k] = v
 		}
@@ -136,7 +139,7 @@ func (p *Poller) Poll(ctx context.Context) (err error) {
 }
 
 func emptySnapshot() metrics.Snapshot {
-	return metrics.Snapshot{Workflows: map[metrics.WorkflowKey]metrics.WorkflowResult{}, Jobs: map[metrics.JobKey]metrics.JobResult{}, InProgress: map[metrics.WorkflowKey]int{}}
+	return metrics.Snapshot{Workflows: map[metrics.WorkflowKey]metrics.WorkflowResult{}, Jobs: map[metrics.JobKey]metrics.JobResult{}, InProgress: map[metrics.WorkflowKey]int{}, JobsInProgress: map[metrics.JobKey]int{}}
 }
 
 func (p *Poller) pollRepo(ctx context.Context, repo *github.Repository, started time.Time) (result repoResult) {
@@ -181,6 +184,19 @@ func (p *Poller) pollRepo(ctx context.Context, repo *github.Repository, started 
 					if run.GetStatus() != "completed" {
 						wk := workflowKey(full, run)
 						s.InProgress[wk]++
+						jobs, e := p.client.Jobs(ctx, owner, name, latest.GetID(), attempt)
+						if e != nil {
+							return e
+						}
+						for _, job := range jobs {
+							jk := jobKey(full, run, job)
+							if _, ok := s.JobsInProgress[jk]; !ok {
+								s.JobsInProgress[jk] = 0
+							}
+							if job.GetStatus() != "completed" {
+								s.JobsInProgress[jk]++
+							}
+						}
 						continue
 					}
 					jobs, e := p.client.Jobs(ctx, owner, name, latest.GetID(), attempt)
@@ -210,6 +226,9 @@ func (p *Poller) pollRepo(ctx context.Context, repo *github.Repository, started 
 					}
 					if previous, ok := s.Jobs[jr.Key]; !ok || jr.Timestamp.After(previous.Timestamp) {
 						s.Jobs[jr.Key] = jr
+					}
+					if _, ok := s.JobsInProgress[jr.Key]; !ok {
+						s.JobsInProgress[jr.Key] = 0
 					}
 					if !cached {
 						newJobs = append(newJobs, jr)
@@ -256,12 +275,15 @@ func workflowResult(repo string, run *github.WorkflowRun) (metrics.WorkflowResul
 	}
 	return result, nil
 }
+func jobKey(repo string, run *github.WorkflowRun, job *github.WorkflowJob) metrics.JobKey {
+	return metrics.JobKey{Repo: repo, Workflow: workflowKey(repo, run).Workflow, Job: job.GetName(), Branch: run.GetHeadBranch()}
+}
 func jobResult(repo string, run *github.WorkflowRun, job *github.WorkflowJob) (metrics.JobResult, error) {
 	end, start := job.GetCompletedAt().Time, job.GetStartedAt().Time
 	if job.GetConclusion() == "" {
 		return metrics.JobResult{}, fmt.Errorf("completed job %s/%d has no conclusion", repo, job.GetID())
 	}
-	result := metrics.JobResult{Key: metrics.JobKey{Repo: repo, Workflow: workflowKey(repo, run).Workflow, Job: job.GetName(), Branch: run.GetHeadBranch()}, Conclusion: job.GetConclusion(), Timestamp: end}
+	result := metrics.JobResult{Key: jobKey(repo, run, job), Conclusion: job.GetConclusion(), Timestamp: end}
 	if end.IsZero() {
 		result.Timestamp = run.GetUpdatedAt().Time
 	}

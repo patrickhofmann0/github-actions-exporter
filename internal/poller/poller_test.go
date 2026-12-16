@@ -177,3 +177,58 @@ func TestMultipleAttemptsBetweenPolls(t *testing.T) {
 		}
 	}
 }
+
+func TestJobProgressAndCompletion(t *testing.T) {
+	now := time.Now()
+	active := job(11, "", now)
+	active.Name = github.Ptr("E2E suite")
+	active.Status = github.Ptr("in_progress")
+	queued := job(12, "", now)
+	queued.Name = github.Ptr("E2E suite")
+	queued.Status = github.Ptr("queued")
+	f := &fakeClient{
+		runs: []*github.WorkflowRun{run(1, 1, "in_progress", "", "main", now)},
+		jobs: map[int64][]*github.WorkflowJob{1: {active, queued}},
+	}
+	reg := prometheus.NewRegistry()
+	p := New(f, metrics.New(reg), time.Hour, "default")
+	labels := map[string]string{"repo": "org/repo", "workflow": "CI", "job": "E2E suite", "branch": "main"}
+	if err := p.Poll(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := metric(t, reg, "github_workflow_jobs_in_progress", labels); got == nil || got.GetGauge().GetValue() != 2 {
+		t.Fatalf("expected two active jobs, got %v", got)
+	}
+	if got := metric(t, reg, "github_workflow_job_last_conclusion", labels); got != nil {
+		t.Fatalf("active jobs must not appear as completed: %v", got)
+	}
+
+	f.fail = true
+	if err := p.Poll(context.Background()); err == nil {
+		t.Fatal("expected job API failure")
+	}
+	if got := metric(t, reg, "github_workflow_jobs_in_progress", labels); got == nil || got.GetGauge().GetValue() != 2 {
+		t.Fatal("failed poll must preserve previous job snapshot")
+	}
+	f.fail = false
+	f.runs[0] = run(1, 1, "completed", "success", "main", now)
+	completed := job(11, "success", now)
+	completed.Name = github.Ptr("E2E suite")
+	f.jobs[1] = []*github.WorkflowJob{completed}
+	if err := p.Poll(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := metric(t, reg, "github_workflow_jobs_in_progress", labels); got == nil || got.GetGauge().GetValue() != 0 {
+		t.Fatalf("completed job should no longer be active: %v", got)
+	}
+	if got := metric(t, reg, "github_workflow_job_last_conclusion", labels); got == nil {
+		t.Fatal("expected completed job result")
+	}
+	if err := p.Poll(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	counterLabels := map[string]string{"repo": "org/repo", "workflow": "CI", "job": "E2E suite", "branch": "main", "conclusion": "success"}
+	if got := metric(t, reg, "github_workflow_jobs_completed_total", counterLabels); got == nil || got.GetCounter().GetValue() != 1 {
+		t.Fatalf("completion should be counted once: %v", got)
+	}
+}

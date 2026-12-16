@@ -24,10 +24,11 @@ type JobResult struct {
 	Timestamp   time.Time
 }
 type Snapshot struct {
-	Workflows    map[WorkflowKey]WorkflowResult
-	Jobs         map[JobKey]JobResult
-	InProgress   map[WorkflowKey]int
-	Repositories int
+	Workflows      map[WorkflowKey]WorkflowResult
+	Jobs           map[JobKey]JobResult
+	InProgress     map[WorkflowKey]int
+	JobsInProgress map[JobKey]int
+	Repositories   int
 }
 type workflowCounter struct {
 	Key        WorkflowKey
@@ -68,6 +69,7 @@ func New(reg prometheus.Registerer) *Metrics {
 	m.descs["workflow_running"] = prometheus.NewDesc("github_workflow_runs_in_progress", "Non-completed workflow attempts in the lookback window.", []string{"repo", "workflow", "branch"}, nil)
 	m.descs["job_conclusion"] = prometheus.NewDesc("github_workflow_job_last_conclusion", "Conclusion of the latest completed job.", []string{"repo", "workflow", "job", "branch", "conclusion"}, nil)
 	m.descs["job_duration"] = prometheus.NewDesc("github_workflow_job_last_duration_seconds", "Duration of the latest completed job.", []string{"repo", "workflow", "job", "branch"}, nil)
+	m.descs["job_running"] = prometheus.NewDesc("github_workflow_jobs_in_progress", "Non-completed jobs in workflow attempts within the lookback window.", []string{"repo", "workflow", "job", "branch"}, nil)
 	m.descs["job_count"] = prometheus.NewDesc("github_workflow_jobs_completed_total", "Completed jobs observed after initial seeding.", []string{"repo", "workflow", "job", "branch", "conclusion"}, nil)
 	m.descs["repos"] = prometheus.NewDesc("github_exporter_repositories", "Repositories accessible to the installation.", nil, nil)
 	reg.MustRegister(m, m.LastSuccess, m.PollDuration, m.Errors, m.Requests, m.RateLimit)
@@ -99,6 +101,9 @@ func (m *Metrics) Collect(ch chan<- prometheus.Metric) {
 		if v.HasDuration {
 			ch <- prometheus.MustNewConstMetric(m.descs["job_duration"], prometheus.GaugeValue, v.Duration, k.Repo, k.Workflow, k.Job, k.Branch)
 		}
+	}
+	for k, count := range m.snapshot.JobsInProgress {
+		ch <- prometheus.MustNewConstMetric(m.descs["job_running"], prometheus.GaugeValue, float64(count), k.Repo, k.Workflow, k.Job, k.Branch)
 	}
 	for k, v := range m.workflows {
 		ch <- prometheus.MustNewConstMetric(m.descs["workflow_count"], prometheus.CounterValue, float64(v), k.Key.Repo, k.Key.Workflow, k.Key.Branch, k.Conclusion)
