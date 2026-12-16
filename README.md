@@ -125,7 +125,7 @@ ist im Dashboard einstellbar und standardmäßig 900 Sekunden. Bei verändertem
 ### E2E-Job-Dashboard
 
 **GitHub Actions – E2E Jobs** zeigt Jobs, deren Name unabhängig von Groß- und
-Kleinschreibung `e2e` enthält. Repository, Workflow und Job sind auswählbar.
+Kleinschreibung `e2e` oder `playwright` enthält. Repository, Workflow und Job sind auswählbar.
 Angezeigt werden das letzte abgeschlossene Ergebnis, die Anzahl nicht
 abgeschlossener Jobs, die letzte Job-Laufzeit, eine Status-Timeline und die
 Frische des Exporters. Ein Job-Ergebnis erscheint erst nach Abschluss seines

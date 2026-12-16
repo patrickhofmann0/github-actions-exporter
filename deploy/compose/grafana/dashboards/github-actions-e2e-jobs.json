@@ -1,7 +1,7 @@
 {
   "uid": "github-actions-e2e-jobs",
   "title": "GitHub Actions – E2E Jobs",
-  "description": "Status und beobachteter Verlauf von Jobs mit E2E im Namen.",
+  "description": "Status und beobachteter Verlauf von Jobs mit E2E oder Playwright im Namen.",
   "schemaVersion": 39,
   "version": 1,
   "refresh": "1m",
@@ -19,7 +19,7 @@
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "query": "label_values(github_workflow_jobs_in_progress{exported_job=~\"(?i).*e2e.*\"}, repo)",
+        "query": "label_values(github_workflow_jobs_in_progress{exported_job=~\"(?i).*(e2e|playwright).*\"}, repo)",
         "multi": true,
         "includeAll": true,
         "allValue": ".*",
@@ -33,7 +33,7 @@
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "query": "label_values(github_workflow_jobs_in_progress{repo=~\"$repo\",exported_job=~\"(?i).*e2e.*\"}, workflow)",
+        "query": "label_values(github_workflow_jobs_in_progress{repo=~\"$repo\",exported_job=~\"(?i).*(e2e|playwright).*\"}, workflow)",
         "multi": true,
         "includeAll": true,
         "allValue": ".*",
@@ -47,7 +47,7 @@
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "query": "label_values(github_workflow_jobs_in_progress{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"(?i).*e2e.*\"}, exported_job)",
+        "query": "label_values(github_workflow_jobs_in_progress{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"(?i).*(e2e|playwright).*\"}, exported_job)",
         "multi": true,
         "includeAll": true,
         "allValue": ".*",
@@ -78,7 +78,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Dieses Dashboard benötigt **BRANCHES=default**. Es zeigt beobachtete E2E-Jobs, keine vollständige Liste einzelner Läufe. Der Exporter berücksichtigt nur Workflows innerhalb von `LOOKBACK`. Das letzte Job-Ergebnis erscheint erst nach Abschluss des zugehörigen Workflow-Versuchs. Bei fehlenden oder veralteten Abrufen sind Status und Verlauf nicht aktuell. Die Frischegrenze an das Poll-Intervall anpassen."
+        "content": "Dieses Dashboard benötigt **BRANCHES=default**. Es zeigt beobachtete Jobs mit E2E oder Playwright im Namen, keine vollständige Liste einzelner Läufe. Der Exporter berücksichtigt nur Workflows innerhalb von `LOOKBACK`. Das letzte Job-Ergebnis erscheint erst nach Abschluss des zugehörigen Workflow-Versuchs. Bei fehlenden oder veralteten Abrufen sind Status und Verlauf nicht aktuell. Die Frischegrenze an das Poll-Intervall anpassen."
       }
     },
     {
@@ -99,7 +99,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\"}",
+          "expr": "github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*(e2e|playwright).*\"}",
           "instant": true,
           "format": "table"
         }
@@ -196,7 +196,7 @@
     },
     {
       "id": 3,
-      "title": "Nicht abgeschlossene E2E-Jobs",
+      "title": "Nicht abgeschlossene E2E- und Playwright-Jobs",
       "description": "Laufende oder wartende Jobs in Workflow-Versuchen innerhalb des Lookbacks. Fehlende Daten bedeuten unbekannt.",
       "type": "table",
       "gridPos": {
@@ -212,7 +212,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "github_workflow_jobs_in_progress{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\"}",
+          "expr": "github_workflow_jobs_in_progress{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*(e2e|playwright).*\"}",
           "instant": true,
           "format": "table"
         }
@@ -259,7 +259,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (repo, workflow, exported_job, branch) ((github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion=\"success\"} * 1) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion=\"failure\"} * 2) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion=\"cancelled\"} * 3) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion=\"skipped\"} * 4) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion=\"timed_out\"} * 5) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion=\"action_required\"} * 6) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion=\"neutral\"} * 7) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion=\"startup_failure\"} * 8) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\",conclusion!~\"success|failure|cancelled|skipped|timed_out|action_required|neutral|startup_failure\"} * 9)) and on() (max(up{job=\"github-actions-exporter\"}) == 1) and on() (max(github_exporter_last_successful_poll_timestamp_seconds) > 0) and on() ((time() - max(github_exporter_last_successful_poll_timestamp_seconds)) <= ${stale_seconds:raw})",
+          "expr": "max by (repo, workflow, exported_job, branch) ((github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*(e2e|playwright).*\",conclusion=\"success\"} * 1) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*(e2e|playwright).*\",conclusion=\"failure\"} * 2) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*(e2e|playwright).*\",conclusion=\"cancelled\"} * 3) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*(e2e|playwright).*\",conclusion=\"skipped\"} * 4) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*(e2e|playwright).*\",conclusion=\"timed_out\"} * 5) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*(e2e|playwright).*\",conclusion=\"action_required\"} * 6) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*(e2e|playwright).*\",conclusion=\"neutral\"} * 7) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*(e2e|playwright).*\",conclusion=\"startup_failure\"} * 8) or (github_workflow_job_last_conclusion{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*(e2e|playwright).*\",conclusion!~\"success|failure|cancelled|skipped|timed_out|action_required|neutral|startup_failure\"} * 9)) and on() (max(up{job=\"github-actions-exporter\"}) == 1) and on() (max(github_exporter_last_successful_poll_timestamp_seconds) > 0) and on() ((time() - max(github_exporter_last_successful_poll_timestamp_seconds)) <= ${stale_seconds:raw})",
           "legendFormat": "{{repo}} / {{workflow}} / {{exported_job}} / {{branch}}",
           "range": true,
           "instant": false
@@ -345,7 +345,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "github_workflow_job_last_duration_seconds{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*e2e.*\"}",
+          "expr": "github_workflow_job_last_duration_seconds{repo=~\"$repo\",workflow=~\"$workflow\",exported_job=~\"$e2e_job\",exported_job=~\"(?i).*(e2e|playwright).*\"}",
           "instant": true,
           "legendFormat": "{{repo}} / {{workflow}} / {{exported_job}} / {{branch}}"
         }
